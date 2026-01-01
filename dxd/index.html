@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nuestra Promesa</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #e31b6d;
+            --secondary: #ff4757;
+            --dark-bg: #1a1a2e;
+            --card-bg: rgba(22, 33, 62, 0.75);
+            --text-gold: #f1c40f;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Lato', sans-serif;
+            background: radial-gradient(circle at center, #2e2a4f 0%, #1a1a2e 100%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- Fondo de Partículas (Luciérnagas) --- */
+        .firefly {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            width: 0.4vw;
+            height: 0.4vw;
+            margin: -0.2vw 0 0 9.8vw;
+            animation: ease 200s alternate infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .firefly::before, .firefly::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transform-origin: -10vw;
+        }
+
+        .firefly::before {
+            background: rgba(255, 255, 255, 0.4);
+            opacity: 0.4;
+            animation: drift ease alternate infinite;
+        }
+
+        .firefly::after {
+            background: white;
+            opacity: 0;
+            box-shadow: 0 0 0vw 0vw yellow;
+            animation: drift ease alternate infinite, flash ease infinite;
+        }
+
+        /* Generamos posiciones aleatorias para las luciérnagas con CSS puro es complejo, 
+           así que usaremos JS para crear estrellas simples */
+        #stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--duration) ease-in-out infinite;
+            opacity: var(--opacity);
+        }
+
+        /* --- Pantalla de Intro --- */
+        #intro {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 20, 0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 1.2s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        .intro-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #fff, #fad0c4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0;
+            animation: fadeInUp 1s ease forwards 0.5s;
+        }
+
+        .btn-play {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: transparent;
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            opacity: 0;
+            animation: fadeInUp 1s ease forwards 1s;
+        }
+
+        .btn-play::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0;
+            height: 0;
+            background: var(--primary);
+            border-radius: 50%;
+            transition: width 0.6s, height 0.6s;
+            z-index: -1;
+        }
+
+        .btn-play:active::before {
+            width: 200px;
+            height: 200px;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px solid var(--primary);
+            animation: pulse 2s infinite;
+        }
+
+        /* --- Tarjeta Principal --- */
+        .letter-container {
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+            height: 85vh;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 0;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: none; /* Se activa con JS */
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        /* Imagen de cabecera */
+        .photo-area {
+            width: 100%;
+            height: 40%;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .photo-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none; /* Se mostrará si carga correctamente */
+            animation: zoomSlow 20s infinite alternate;
+        }
+
+        /* Fallback animado si no hay foto */
+        .photo-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(45deg, #2c3e50, #000000);
+        }
+        
+        .heart-beat {
+            font-size: 4rem;
+            color: var(--secondary);
+            animation: heartbeat 1.5s infinite;
+            filter: drop-shadow(0 0 15px var(--secondary));
+        }
+
+        /* Area de Texto con Scroll */
+        .text-area {
+            padding: 30px;
+            height: 60%;
+            overflow-y: auto;
+            position: relative;
+            /* Scroll suave */
+            scroll-behavior: smooth;
+        }
+
+        /* Ocultar barra de scroll fea pero permitir scroll */
+        .text-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        .text-area::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .highlight {
+            color: var(--secondary);
+            font-weight: bold;
+        }
+
+        .gold-text {
+            color: var(--text-gold);
+            font-style: italic;
+        }
+
+        p {
+            font-size: 1rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            color: rgba(255,255,255,0.9);
+            opacity: 0; /* Para animación de entrada */
+            transform: translateY(20px);
+            transition: all 0.8s ease;
+        }
+
+        .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Reproductor Minimalista */
+        .music-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .progress {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* Animaciones */
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        @keyframes zoomSlow {
+            from { transform: scale(1); }
+            to { transform: scale(1.15); }
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.3); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+            60% { transform: scale(1); }
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="stars-container"></div>
+
+    <div id="intro">
+        <div class="intro-title">Para ti</div>
+        <button class="btn-play" onclick="startJourney()">
+            <i class="fas fa-play" style="margin-left: 5px;"></i>
+            <div class="pulse-ring"></div>
+        </button>
+        <p style="margin-top: 20px; opacity: 0.6; font-size: 0.8rem; animation: fadeInUp 1s ease forwards 1.5s;">Usa audífonos 🎧</p>
+    </div>
+
+    <div class="letter-container" id="card">
+        
+        <div class="photo-area">
+            <img src="foto.jpg" onerror="this.style.display='none'; document.querySelector('.photo-placeholder').style.display='flex';" onload="this.style.display='block'; document.querySelector('.photo-placeholder').style.display='none';">
+            <div class="photo-placeholder" style="display:none;"> <i class="fas fa-heart heart-beat"></i>
+            </div>
+            <div class="photo-placeholder" id="default-fallback"> 
+                <i class="fas fa-heart heart-beat"></i>
+            </div>
+        </div>
+
+        <div class="text-area" id="scroll-text">
+            <h1>Mi Promesa Eterna</h1>
+            
+            <p>Hola mi amor,</p>
+
+            <p>Sé que las palabras a veces se las lleva el viento, pero esto que lees aquí queda escrito, igual que lo que siento por ti queda grabado en mi alma.</p>
+            
+            <p>No quiero un amor a medias. <span class="highlight">Quiero un amor completo.</span></p>
+
+            <p>Reconozco mis errores del pasado. No soy perfecto, pero mi compromiso de mejorar por ti es absoluto. He aprendido, he madurado y estoy listo para darte la seguridad que mereces.</p>
+
+            <p class="gold-text">"Voy a quitarte todos esos miedos, uno a uno, hasta que solo quede espacio para nosotros."</p>
+
+            <p>Eres la mujer de mi vida. Gracias por dejarme volver, esta vez, para hacerlo bien. Para hacerlo perfecto.</p>
+            
+            <p>Te amo inmensamente.</p>
+            
+            <br><br>
+            <p style="text-align: center; font-size: 0.8rem; opacity: 0.5;">🎵 William Luna - Te amaré</p>
+        </div>
+
+        <div class="music-bar">
+            <div class="progress" id="music-progress"></div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Generar Estrellas en el fondo
+        const starsContainer = document.getElementById('stars-container');
+        for(let i=0; i<50; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            
+            const size = Math.random() * 3;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            
+            star.style.setProperty('--duration', (Math.random() * 3 + 2) + 's');
+            star.style.setProperty('--opacity', Math.random());
+            
+            starsContainer.appendChild(star);
+        }
+
+        // Manejo inteligente de la imagen de respaldo
+        // El HTML tiene un 'onerror' inline, pero nos aseguramos aquí
+        const imgElement = document.querySelector('.photo-area img');
+        const fallback = document.getElementById('default-fallback');
+        
+        // Si la imagen carga, ocultamos el fallback default inmediatamente
+        imgElement.onload = function() {
+            fallback.style.display = 'none';
+        }
+
+        function startJourney() {
+            const intro = document.getElementById('intro');
+            const card = document.getElementById('card');
+            const audio = document.getElementById('bg-music');
+            const paragraphs = document.querySelectorAll('.text-area p');
+
+            // Efecto de "telón" subiendo
+            intro.style.transform = 'translateY(-100%)';
+
+            // Mostrar carta con retraso
+            setTimeout(() => {
+                card.style.display = 'flex';
+                // Animación de párrafos apareciendo uno por uno
+                paragraphs.forEach((p, index) => {
+                    setTimeout(() => {
+                        p.classList.add('reveal');
+                    }, 500 + (index * 800)); // Aparecen cada 0.8 segundos
+                });
+            }, 500);
+
+            // Audio Fade-In (Subida de volumen suave)
+            audio.volume = 0;
+            audio.play().then(() => {
+                let vol = 0;
+                const interval = setInterval(() => {
+                    if (vol < 0.8) {
+                        vol += 0.05;
+                        audio.volume = vol;
+                    } else {
+                        clearInterval(interval);
+                    }
+                }, 200);
+            }).catch(e => console.log("Audio play error", e));
+
+            // Barra de progreso de música
+            audio.ontimeupdate = () => {
+                const percentage = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('music-progress').style.width = percentage + '%';
+            };
+        }
+    </script>
+</body>
+</html>
